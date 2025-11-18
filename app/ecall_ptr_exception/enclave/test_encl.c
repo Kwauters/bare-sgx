@@ -17,8 +17,10 @@ static void do_encl_op_sub(void *_op)
 
     /* TODO *insecure* ptr dereference: needs a check */
     //*op->rv_pt = op->val1 - op->val2;
+
     // write to arbitrary address out of scope to trigger exception
-    *(op + 4000)->rv_pt = op->val1 - op->val2;
+    //*(op + 4000)->rv_pt = op->val1 - op->val2;
+    *op->rv_pt = op->val1 - op->val2;
 }
 
 /*

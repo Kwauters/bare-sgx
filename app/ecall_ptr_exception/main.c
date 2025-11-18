@@ -10,6 +10,7 @@ int main(void)
     struct encl_op_math arg;
     uint64_t rv = -1;
     void *tcs;
+    int aep_counter;
 
     tcs = baresgx_load_elf_enclave(ENCLAVE_PATH, ENCLAVE_DEBUG);
     baresgx_info("loaded enclave at %p", tcs);
@@ -19,6 +20,9 @@ int main(void)
 
     baresgx_info("calling enclave TCS..");
 
+    aep_counter = get_aep_counter();
+    baresgx_info("aep_counter before = %d\n", aep_counter);
+
     arg.header.type = ENCL_OP_ADD;
     arg.val1 = 1300;
     arg.val2 = 37;
@@ -26,12 +30,18 @@ int main(void)
     baresgx_enter_enclave(tcs, (uint64_t)&arg);
     printf("\tL enclave returned %ld + %ld = %ld\n", arg.val1, arg.val2, rv);
 
+    aep_counter = get_aep_counter();
+    baresgx_info("aep_counter between = %d\n", aep_counter);
+
     arg.header.type = ENCL_OP_SUB;
     arg.val1 = 1300;
     arg.val2 = 37;
     arg.rv_pt = &rv;
     baresgx_enter_enclave(tcs, (uint64_t)&arg);
     printf("\tL enclave returned %ld - %ld = %ld\n", arg.val1, arg.val2, rv);
+
+    aep_counter = get_aep_counter();
+    baresgx_info("aep_counter after= %d\n", aep_counter);
 
     return 0;
 }
