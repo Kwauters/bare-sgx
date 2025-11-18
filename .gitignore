@@ -2,4 +2,8 @@
 *.elf
 *.swp
 *.a
-app
+
+**/app
+!app/
+.clang-format
+.vscode/
