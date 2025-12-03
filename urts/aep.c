@@ -44,3 +44,8 @@ int get_aep_counter(void)
 {
     return aep_counter;
 }
+
+void reset_aep_counter(void)
+{
+    aep_counter = 0;
+}
