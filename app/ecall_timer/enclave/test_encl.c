@@ -16,7 +16,9 @@ static void do_encl_op_sub(void *_op)
 {
     struct encl_op_math *op = _op;
     int i;
-    while (i < 2e9)
+    // amount tune-able to get more/fewer interrups, for testing purposes
+    // amount inherently unpredicatble, as it depent on how often the os interrupted the enclave.
+    while (i < 2e7)
     {
         i++;
     }

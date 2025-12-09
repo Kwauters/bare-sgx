@@ -15,7 +15,13 @@ baresgx_enter_enclave:
 
     .global baresgx_default_aep
 baresgx_default_aep:
+    /*store rbx and rcx, then restore them after the exception handler*/
+    push %rbx
+    push %rcx
     call c_aep_handler
+    pop %rcx
+    pop %rbx
+    call baresgx_aep_resume_assembly
 
 
     .global baresgx_aep_resume_assembly
