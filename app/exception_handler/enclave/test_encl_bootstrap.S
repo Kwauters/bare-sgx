@@ -23,16 +23,22 @@
 */
 	.text
 	.global encl_entry
+	.extern encl_stack
+    .extern encl_ssa_tcs1
 encl_entry:
-        lea     encl_stack(%rip), %rax
+ 	/* Set up enclave stack using the buffer defined in C-wrapper */
+    lea     encl_stack(%rip), %rax
+	/*Add the size of the stack to point to the top*/
+	add     $4096, %rax
 	xchg	%rsp, %rax
 	push	%rax
 
-	push	%rcx # push the address after EENTER
+	/* Push the return address (provided in RCX by EENTER) */
+	push	%rcx
 
-        # restore calling convention
-        mov     %rsi, %rdi
-        mov     %rdx, %rsi
+    /* restore calling convention*/
+    mov     %rsi, %rdi
+    mov     %rdx, %rsi
 
 	# NOTE: as the selftest enclave is *not* intended for production,
 	# simplify the code by not initializing ABI registers on entry or
@@ -51,6 +57,8 @@ encl_entry:
 	mov	$4, %rax
 	enclu
 
+/*
+// Recplaced by C-equivalent in encl_tcs.c
 	.section ".data", "aw"
 	.global encl_ssa_tcs1
 	.balign 4096
@@ -61,3 +69,4 @@ encl_ssa_tcs1:
 	# Stack of TCS #1
 	.space 4096
 encl_stack:
+*/

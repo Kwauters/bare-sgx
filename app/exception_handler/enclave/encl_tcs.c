@@ -4,7 +4,12 @@
 
 // Externs for addresses defined in your assembly
 extern void encl_entry(void);
-extern uint8_t encl_ssa_tcs1[];
+
+__attribute__((section(".data, \"aw\""), aligned(4096), used))
+uint8_t encl_ssa_tcs1[4096];
+
+__attribute__((section(".data"), aligned(4096), used))
+uint8_t encl_stack[4096];
 
 __attribute__((section(".tcs, \"aw\""), aligned(4096), used)) struct sgx_tcs tcs1 = {
     .state = 0,                            /*STATE (set by CPU)*/
