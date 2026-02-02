@@ -4,9 +4,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum encl_op_type {
-	ENCL_OP_ADD,
-	ENCL_OP_SUB,
+enum encl_op_type
+{
+        ENCL_OP_ADD,
+        ENCL_OP_SUB,
+        ENCL_OP_DIV,
         ENCL_OP_MAX,
 };
 

@@ -15,15 +15,26 @@ static void do_encl_op_add(void *_op)
 static void do_encl_op_sub(void *_op)
 {
     struct encl_op_math *op = _op;
-    int i;
+
     // amount tune-able to get more/fewer interrups, for testing purposes
     // amount inherently unpredicatble, as it depent on how often the os interrupted the enclave.
+    /*
+    int i;
     while (i < 2e7)
     {
         i++;
     }
+        */
     /* TODO *insecure* ptr dereference: needs a check */
     *op->rv_pt = op->val1 - op->val2;
+}
+
+static void do_encl_op_div(void *_op)
+{
+    struct encl_op_math *op = _op;
+
+    /* TODO *insecure* ptr dereference: needs a check */
+    *op->rv_pt = op->val1 / op->val2;
 }
 
 /*
@@ -42,6 +53,7 @@ typedef void (*encl_op_t)(void *);
 volatile encl_op_t encl_op_array[ENCL_OP_MAX] = {
     do_encl_op_add,
     do_encl_op_sub,
+    do_encl_op_div,
 };
 
 void encl_body(void *rdi, void *rsi)

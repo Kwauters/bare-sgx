@@ -3,7 +3,7 @@
 #include <stdio.h>
 
 #define ENCLAVE_PATH "enclave/encl.elf"
-#define ENCLAVE_DEBUG 0
+#define ENCLAVE_DEBUG 1
 
 int main(void)
 {
@@ -21,7 +21,7 @@ int main(void)
     baresgx_info("calling enclave TCS..");
 
     aep_counter = get_aep_counter();
-    baresgx_info("aep_counter before = %d\n", aep_counter);
+    baresgx_info("aep_counter before first entry = %d\n", aep_counter);
 
     baresgx_info("calling enclave TCS..");
     arg.header.type = ENCL_OP_ADD;
@@ -49,32 +49,14 @@ int main(void)
     // reset_aep_counter();
 
     baresgx_info("calling enclave TCS..");
-    arg.header.type = ENCL_OP_ADD;
-    arg.val1 = 789789;
-    arg.val2 = 321321;
+    arg.header.type = ENCL_OP_DIV;
+    arg.val1 = 361;
+    arg.val2 = 5;
     arg.rv_pt = &rv;
     baresgx_enter_enclave(tcs, (uint64_t)&arg);
-    printf("\tL enclave returned %ld + %ld = %ld\n", arg.val1, arg.val2, rv);
+    printf("\tL enclave returned %ld / %ld = %ld\n", arg.val1, arg.val2, rv);
 
-    baresgx_info("aep_counter after 2nd add = %d\n", aep_counter);
-
-    baresgx_info("calling enclave TCS..");
-    arg.header.type = ENCL_OP_SUB;
-    arg.val1 = 5678;
-    arg.val2 = 1234;
-    arg.rv_pt = &rv;
-    baresgx_enter_enclave(tcs, (uint64_t)&arg);
-    printf("\tL enclave returned %ld - %ld = %ld\n", arg.val1, arg.val2, rv);
-
-    aep_counter = get_aep_counter();
-    baresgx_info("aep_counter after 2nd sub = %d\n", aep_counter);
+    baresgx_info("aep_counter after div = %d\n", aep_counter);
 
     return 0;
 }
-
-/*
- try flush pages to see if the 3 is consistent
-
- try let force timer interrupts
-
-*/
