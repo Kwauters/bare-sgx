@@ -9,7 +9,7 @@ static void do_encl_op_add(void *_op)
     struct encl_op_math *op = _op;
 
     /* TODO *insecure* ptr dereference: needs a check */
-    *op->rv_pt = op->val1 + op->val2;
+    *op->rv_pt = *op->val1 + *op->val2;
 }
 
 static void do_encl_op_sub(void *_op)
@@ -26,7 +26,7 @@ static void do_encl_op_sub(void *_op)
     }
         */
     /* TODO *insecure* ptr dereference: needs a check */
-    *op->rv_pt = op->val1 - op->val2;
+    *op->rv_pt = *op->val1 - *op->val2;
 }
 
 static void do_encl_op_div(void *_op)
@@ -34,7 +34,14 @@ static void do_encl_op_div(void *_op)
     struct encl_op_math *op = _op;
 
     /* TODO *insecure* ptr dereference: needs a check */
-    *op->rv_pt = op->val1 / op->val2;
+    *op->rv_pt = *op->val1 / *op->val2;
+
+    //*op->rv_pt = op->val1 / 0;
+
+    // Signal handler in user space to catch divby0,
+    // calling ERESUME and letting enclave solve the issue.
+
+    // or try call OCALL form inside enclaven and eresume after.
 }
 
 /*
@@ -72,4 +79,28 @@ void encl_body(void *rdi, void *rsi)
      */
     op = ((uint64_t)&__encl_base) + encl_op_array[header->type];
     (*op)(header);
+}
+
+void encl_exception_handler(void *rdi, void *rsi)
+{
+    struct encl_op_header *header = (struct encl_op_header *)rdi;
+    encl_op_t op;
+
+    if (header->type >= ENCL_OP_MAX)
+        return;
+
+    op = ((uint64_t)&__encl_base) + encl_op_array[header->type];
+
+    struct encl_op_math *op_math = (struct encl_op_math *)rdi;
+
+    /*
+    if ((op == do_encl_op_div) && (op_math->val2 == 0))
+    {
+        *op_math->val2 = 1;
+    }
+    */
+    if ((op == do_encl_op_div))
+    {
+        *op_math->val2 += 1;
+    }
 }

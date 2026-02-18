@@ -16,7 +16,7 @@ __attribute__((section(".tcs, \"aw\""), aligned(4096), used)) struct sgx_tcs tcs
     .flags = 0,                            /*FLAGS*/
     .ssa_offset = (uint64_t)encl_ssa_tcs1, /*OSSA*/
     .ssa_index = 0,                        /*CSSA (set by CPU)*/
-    .nr_ssa_frames = 1,                    /*NSSA*/
+    .nr_ssa_frames = 2,                    /*NSSA*/
     .entry_offset = (uint64_t)encl_entry,  /*OENTRY*/
     .exit_addr = 0,                        /*AEP (set by EENTER and ERESUME)*/
     .fs_offset = 0,                        /*OFSBASE*/
@@ -25,3 +25,9 @@ __attribute__((section(".tcs, \"aw\""), aligned(4096), used)) struct sgx_tcs tcs
     .gs_limit = 0xFFFFFFFF,                /*GSLIMIT*/
     .reserved = {0}                        /*Reserved*/
 };
+
+/*
+Notes
+- nr_ssa_frames needs to be >1 to support exception handling
+    - possible exception handling depth = NSSA - 1
+*/
