@@ -7,7 +7,7 @@
 #include <asm/sgx.h>
 #include <stdlib.h>
 
-#define BARESGX_DEBUG           0
+#define BARESGX_DEBUG 1
 
 #define BARESGX_ASSERT(cond)                                            \
     do {                                                                \

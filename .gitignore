@@ -2,6 +2,7 @@
 *.elf
 *.swp
 *.a
+main
 
 **/app
 !app/
