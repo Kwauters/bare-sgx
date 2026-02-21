@@ -1,9 +1,10 @@
 #include "encl.h"
 
-const unsigned int encl_secret = 42;
+const uint64_t encl_secret = 42;
 
 static void set_secret(uint64_t *pt)
 {
+    asm("ud2");
     *pt = encl_secret;
 }
 

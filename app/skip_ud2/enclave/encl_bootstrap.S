@@ -58,21 +58,28 @@ regular_entry:
 	mov	$4, %rax
 	enclu
 
-
+/*
+    This is just the bare minimum needed to skip the ud2,
+    not a full exception handler
+    to be expanded later
+*/
 .exception_entry:
-    /*
-    is all of this really needed???
-    or did I over-copy?
-    */
-	lea     encl_stack(%rip), %r11
-	add     $4096, %r11
-	xchg	%rsp, %r11
-	push	%r11
-	push	%rcx
-    mov     %rsi, %rdi
-    mov     %rdx, %rsi
-	call	encl_exception_handler
-	pop	%rbx
-	pop	%r11
-	mov	%r11, %rsp
-	jmp .return
+    /* Compute address of previous SSA frame: (CSSA - 1) * 4096 + &encl_ssa_tcs1 */
+    mov     %rax, %r12
+    sub     $1, %r12
+    shl     $12, %r12
+    lea     encl_ssa_tcs1(%rip), %r13
+    add     %r12, %r13
+
+    /* Load RIP from previous SSA frame (offset 4048) into %r14 */
+    movq    4048(%r13), %r14
+
+    /* Increment RIP to skip the faulting instruction (UD2 is 2 bytes) */
+    add     $2, %r14
+
+    /* Write updated RIP back into previous SSA frame */
+    movq    %r14, 4048(%r13)
+
+    /* Ensure RBX holds the return address for EEXIT */
+    mov     %rcx, %rbx
+    jmp .return
