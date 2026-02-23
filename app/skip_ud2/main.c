@@ -110,6 +110,8 @@ int main(void)
     second call
     encl pages shoul be in cache already, so only aep's are from faults
     */
+    rv = 0;
+    baresgx_info("reseting rv value to %" PRIu64 "\n", rv);
     baresgx_info("calling enclave TCS..");
     baresgx_enter_enclave(tcs, (uint64_t)&rv);
     printf("\tL enclave returned %" PRIu64 "\n", rv);
