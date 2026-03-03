@@ -58,28 +58,34 @@ regular_entry:
 	mov	$4, %rax
 	enclu
 
-/*
-    This is just the bare minimum needed to skip the ud2,
-    not a full exception handler
-    to be expanded later
-*/
 .exception_entry:
-    /* Compute address of previous SSA frame: (CSSA - 1) * 4096 + &encl_ssa_tcs1 */
-    mov     %rax, %r12
-    sub     $1, %r12
-    shl     $12, %r12
-    lea     encl_ssa_tcs1(%rip), %r13
-    add     %r12, %r13
+ 	/* Set up enclave stack using the buffer defined in C-wrapper */
+    lea     encl_exc_stack(%rip), %r11
+	/*Add the size of the stack to point to the top*/
+	add     $4096, %r11
+	xchg	%rsp, %r11
+	push	%r11
 
-    /* Load RIP from previous SSA frame (offset 4048) into %r14 */
-    movq    4048(%r13), %r14
+	/* Push the return address (provided in RCX by EENTER) */
+	push	%rcx
 
-    /* Increment RIP to skip the faulting instruction (UD2 is 2 bytes) */
-    add     $2, %r14
+    /*save it to be sure, don't know is this is needed*/
+    push	%rdx
 
-    /* Write updated RIP back into previous SSA frame */
-    movq    %r14, 4048(%r13)
+    /* pass CSSA (in RAX) as argument (rdi) to the C handler */
+    mov     %rsi, %rdi
+    mov     %rdx, %rsi
+    mov     %rax, %rdx
 
-    /* Ensure RBX holds the return address for EEXIT */
-    mov     %rcx, %rbx
+    /* call the C-level exception handler inside the enclave */
+    call	encl_exception_handler
+
+    pop %rdx
+	# Prepare EEXIT target by popping the address of the instruction after
+	# EENTER to RBX.
+	pop	%rbx
+
+	# Restore the caller stack.
+	pop	%r11
+	mov	%r11, %rsp
     jmp .return
