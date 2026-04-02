@@ -9,6 +9,9 @@
 #pragma pack(1)
 #define BIT(nr)			(1UL << (nr))
 
+#define PAGE_SIZE               4096
+#define PAGE_MASK               (~(PAGE_SIZE - 1))
+
 /* https://elixir.bootlin.com/linux/latest/source/arch/x86/include/asm/sgx.h#L291 */
 /**
  * struct sgx_secs - SGX Enclave Control Structure (SECS)
@@ -60,6 +63,17 @@ struct sgx_secs {
 struct sgx_secinfo {
 	uint64_t flags;
 	uint8_t  reserved[56];
+};
+
+/**
+ * enum sgx_tcs_flags - execution flags for TCS
+ * @SGX_TCS_DBGOPTIN:	If enabled allows single-stepping and breakpoints
+ *			inside an enclave. It is cleared by EADD but can
+ *			be set later with EDBGWR.
+ */
+enum sgx_tcs_flags {
+	SGX_TCS_DBGOPTIN	= 0x01,
+	SGX_TCS_AEXNOTIFY	= 0x02,
 };
 
 /**

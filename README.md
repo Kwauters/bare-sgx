@@ -1,16 +1,48 @@
-# Minimal SGX enclave development on bare-metal Linux platforms 
+# Minimal SGX Enclave Development on Bare-Metal Linux Platforms [![CI](https://github.com/jovanbulck/bare-sgx/actions/workflows/ci.yaml/badge.svg)](https://github.com/jovanbulck/bare-sgx/actions/workflows/ci.yaml) [![License](https://img.shields.io/badge/License-GPLv2-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0)
 
-**Coming soon!**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="doc/bare-sgx-logo-white.svg" align="left">
+  <source media="(prefers-color-scheme: light)" srcset="doc/bare-sgx-logo.svg" align="left">
+  <img alt="bare-sgx-logo" src="doc/bare-sgx-logo.svg" align="left">
+</picture>
 
-This repository is intended to host a minimal, fully customizable framework and
-example use cases for developing bare-metal SGX enclaves in assembly and C by
-directly interfacing with the SGX driver in the Linux kernel, without the
-complexity and overhead of existing external SDKs.
+This repository provides a minimal, fully customizable framework for developing Intel SGX enclaves directly on bare-metal Linux, without relying on bloated external SDKs. It offers a clean, low-level starting point for building minimalist enclaves in assembly or C, interfacing directly with the upstream Linux SGX driver.
 
-This project originated from a
-[discussion](https://lore.kernel.org/all/da0cfb1e-e347-f7f2-ac72-aec0ee0d867d@intel.com/)
-on the Linux kernel mailing list and the initial code will be forked from the
-existing
-[selftests/sgx](https://github.com/torvalds/linux/tree/master/tools/testing/selftests/sgx)
-enclave in the Linux repository.
+By interacting directly with the SGX driver in the Linux kernel, `bare-sgx` removes the complexity and overhead of existing SGX SDKs and library OSs. The result is extremely small enclaves, often just a few pages, tailored to a specific purpose and excluding _all_ other unnecessary code and features. Therefore, `bare-sgx` provides a truly minimal trusted computing base while avoiding fragile dependencies that could hinder portability or long-term reproducibility.
 
+**License.** `bare-sgx` is free software, licensed under [GPLv2](https://www.gnu.org/licenses/old-licenses/gpl-2.0). The initial code was forked from the [selftests/sgx](https://github.com/torvalds/linux/tree/master/tools/testing/selftests/sgx) test enclave in the Linux kernel repository, following a [discussion](https://lore.kernel.org/all/da0cfb1e-e347-f7f2-ac72-aec0ee0d867d@intel.com/) on the kernel mailing list. 
+
+## :question: Use Cases
+
+`bare-sgx` aims to enable innovative SGX enclave research, both offensive and defensive, and to improve the long-term reproducibility of research artifacts.
+
+Example use cases include:
+
+- **Developing minimal-trust enclaves** with complete control over the trusted computing base, e.g., to support formal verification efforts.
+- **Packaging research artifacts or proof-of-concepts** without fragile and bloated SDK dependencies, relying solely on the stable Linux kernel interface to ensure long-term reproducibility and portability.
+- **Rapid prototyping and experimentation** with new attacks, defenses, and kernel extensions.
+- Minimal, self-contained **enclave test framework** for CI/CD integration (e.g., as used in the [Pandora-SGX](https://github.com/pandora-tee/pandora-examples) symbolic execution tool).
+
+## :sparkles: Features
+
+### Untrusted runtime
+
+- Minimal pure-C **[untrusted runtime](urts/)** for building, signing, and loading minimal enclave images (packaged in a custom ELF format). The only dependencies are OpenSSL and the upstream `/dev/sgx_enclave` kernel driver.
+- **[SGX-Step](https://github.com/jovanbulck/sgx-step) integration** for rapid attack prototyping, including single-stepping and controlled-channel attacks.
+- **[Buildroot](buildroot)** integration for packaging `bare-sgx` enclaves in minimal, self-contained VM images with virtualized SGX support.
+- [**CI/CD**](https://github.com/jovanbulck/bare-sgx/actions/) pipeline for automated building and testing.
+
+### Trusted runtime
+
+- Minimal and **fully customizable enclave skeletons** in pure [assembly](app/ecall_asm/enclave) with optional bootstrapping to [C code](app/ecall_ptr/enclave).
+- Optional **[`bare-trts`](https://github.com/KobeSauwens/bare-sgx-thesis/tree/main/trts/bare-trts) trusted runtime** (to be upstreamed), featuring:
+    - Auto-generated secure bridge code for interfaces defined in Enclave Definition Language (EDL) via Intel's unmodified `edger8r` tool.
+    - Minimal embedded `malloc` (current implementation from FreeRTOS).
+- Optional [HACL* integration](https://github.com/KobeSauwens/bare-sgx-thesis/tree/main/app/bare-crypto-app/enclave) for formally verified **cryptographic primitives** (to be upstreamed)
+
+## :checkered_flag: Wishlist / Roadmap
+
+- More and improved example enclaves.
+- Support [SGXS format](https://github.com/fortanix/rust-sgx/tree/master/intel-sgx/sgxs-tools) for building and loading enclaves, replacing the custom ELF format currently used by the URTS loader. (Note: SGXS files can currently be extracted using [sgx-tracer](https://github.com/pandora-tee/sgx-tracer).)
+- Exception handling and AEX-Notify support (work in progress).
+- Formal verification.

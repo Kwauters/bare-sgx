@@ -2,9 +2,11 @@
 *.elf
 *.swp
 *.a
-main
+*.sgxs
+*.sig
+*.pem
+*.sigstruct
+*.dump
+*.json
 
-**/app
-!app/
-.clang-format
 .vscode/
