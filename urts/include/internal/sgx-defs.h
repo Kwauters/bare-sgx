@@ -278,7 +278,7 @@ struct gprsgx
 	uint64_t rip;	   /*Instruction pointer*/
 	uint64_t ursp;	   /*Non-Enclave (outside) stack pointer. Saved by EENTER, restored on AEX.*/
 	uint64_t urbp;	   /*Non-Enclave (outside) RBP pointer. Saved by EENTER, restored on AEX.*/
-	uint32_t exitinfo; /*Contains information about exceptions that cause AEXs,
+	struct exit_info exitinfo; /*Contains information about exceptions that cause AEXs,
 						*which might be needed by enclave software (see Section 38.9.1.1).*/
 	uint32_t reserved;
 	uint64_t fsbase;
