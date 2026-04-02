@@ -72,7 +72,7 @@ regular_entry:
     /*save it to be sure, don't know is this is needed*/
     push	%rdx
 
-    /* pass CSSA (in RAX) as argument (rdi) to the C handler */
+    /* pass CSSA (in RAX) as 3rd argument (RDX) to the C handler */
     mov     %rsi, %rdi
     mov     %rdx, %rsi
     mov     %rax, %rdx
