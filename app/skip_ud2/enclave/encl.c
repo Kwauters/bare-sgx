@@ -10,6 +10,12 @@ static void set_secret(uint64_t *pt)
     asm("ud2");
 }
 
+static void ud_handler(struct ssa_frame *frame)
+{
+    // Increments RIP to skip the faulting instruction (UD2 is 2 bytes)
+    frame->sgx_gpr.rip += 2;
+}
+
 /*
 Registers upon entry:
     RDI - argument
@@ -22,38 +28,35 @@ void encl_body(void *rdi, void *rsi)
 
 /*
 Registers upon entry:
-    RDI - argument
+    RDI - exit_info
     RSI - host ECALL context
     RDX - CSSA
 */
 void encl_exception_handler(void *rdi, void *rsi, void *rdx)
 {
     uint64_t cssa = (uint64_t)rdx;
-
-    if (cssa == 0)
-    {
-        return;
-        /*
-        this shouldn't be possible,
-        as a CSSA of 0, should have resulted in a regular_entry
-        */
-    }
-
     uint64_t idx = cssa - 1;
 
-    if (idx >= NSSA)
+    if (cssa == 0 || idx >= NSSA)
     {
         return;
         /*
-        this shouldn't be reachable either,
-        as it would implicate we're deeper than the possible exception depth.
+        this shouldn't be reachable,
+        as a CSSA of 0, should have resulted in a regular_entry
+        and idx >= NSSA implicate we're deeper than the possible exception depth
         */
     }
 
-    /*
-        deternimes the previous SSA frame,
-        Increments RIP to skip the faulting instruction (UD2 is 2 bytes)
-    */
+    // deternimes the previous SSA frame,
     struct ssa_frame *frame = (struct ssa_frame *)(encl_ssa_tcs1 + (idx * 4096));
-    frame->sgx_gpr.rip += 2;
+
+    if (frame->sgx_gpr.exitinfo.valid == 1)
+    {
+        // additional checks added here if needed
+
+        // perhaps have a switch-case based on exitinfo.vector
+        // for different handlers
+        // in this example we only have ud exceptions
+        ud_handler(frame);
+    }
 }
