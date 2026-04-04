@@ -11,7 +11,7 @@ Registers from host caller of EENTER:
 	.text
 	.global encl_entry
 	.extern encl_stack
-    .extern encl_ssa_tcs1
+	.extern encl_exc_stack
 encl_entry:
 
 .determine_entry_type:
@@ -25,18 +25,16 @@ encl_entry:
     ja .return
 
 
-regular_entry:
- 	/* Set up enclave stack using the buffer defined in C-wrapper */
+.regular_entry:
+	# Set up enclave stack
     lea     encl_stack(%rip), %r11
-	/*Add the size of the stack to point to the top*/
-	add     $4096, %r11
 	xchg	%rsp, %r11
 	push	%r11
 
-	/* Push the return address (provided in RCX by EENTER) */
+	# Push the return address (provided in RCX by EENTER)
 	push	%rcx
 
-    /* restore calling convention*/
+    # restore calling convention
     mov     %rsi, %rdi
     mov     %rdx, %rsi
 
@@ -45,8 +43,8 @@ regular_entry:
 	# cleansing caller-save registers on exit.
 	call	encl_body
 
-	# Prepare EEXIT target by popping the address of the instruction after
-	# EENTER to RBX.
+	# Prepare EEXIT target by popping the return address
+	# (the instruction after EENTER) to RBX.
 	pop	%rbx
 
 	# Restore the caller stack.
@@ -59,33 +57,40 @@ regular_entry:
 	enclu
 
 .exception_entry:
- 	/* Set up enclave stack using the buffer defined in C-wrapper */
-    lea     encl_exc_stack(%rip), %r11
-	/*Add the size of the stack to point to the top*/
-	add     $4096, %r11
+	# Set up enclave stack
+	lea     encl_exc_stack(%rip), %r11
 	xchg	%rsp, %r11
 	push	%r11
 
-	/* Push the return address (provided in RCX by EENTER) */
+	# Push the return address (provided in RCX by EENTER)
 	push	%rcx
 
-    /*save it to be sure, don't know is this is needed*/
-    push	%rdx
-
-    /* pass CSSA (in RAX) as 3rd argument (RDX) to the C handler */
+	# pass CSSA (in RAX) as 3rd argument (RDX) to the C handler
+	# and TCS (in RBX) as 4th argument (RCX)
     mov     %rsi, %rdi
     mov     %rdx, %rsi
-    mov     %rax, %rdx
+	mov		%rax, %rdx
+	mov		%rbx, %rcx
 
-    /* call the C-level exception handler inside the enclave */
-    call	encl_exception_handler
+	# call the C-level exception handler inside the enclave
+	call	encl_exception_handler
 
-    pop %rdx
-	# Prepare EEXIT target by popping the address of the instruction after
-	# EENTER to RBX.
+	# repare EEXIT by putting address of the instruction after EENTER in RBX.
 	pop	%rbx
 
 	# Restore the caller stack.
 	pop	%r11
 	mov	%r11, %rsp
-    jmp .return
+	jmp .return
+
+.illegal:
+	ud2
+
+	.section .data
+	.balign 4096
+	# Stack of TCS #1
+	.space 4096
+encl_stack:
+	.balign 4096
+	.space 4096
+encl_exc_stack:

@@ -2,11 +2,11 @@
 #include "enclave/test_encl.h"
 #include <stdio.h>
 #include <inttypes.h>
-
 #include <signal.h>
 
-#define ENCLAVE_PATH "enclave/encl.elf"
-#define ENCLAVE_DEBUG 1
+#define ENCLAVE_SGXS "enclave/encl.sgxs"
+#define ENCLAVE_SIG "enclave/encl.sig"
+#define ENCLAVE_DEBUG 0
 
 void *tcs;
 
@@ -14,8 +14,6 @@ static void illegal_instruction_handler(int sig, siginfo_t *info, void *context)
 {
     printf("\n--- Signal Caught ---\n");
     printf("Signal Number: %d (SIGILL)\n", sig);
-
-    // info->si_addr contains the address of the instruction that caused the fault
     printf("Faulting Address: %p\n", info->si_addr);
 
     // Common code for SIGILL: ILL_ILLOPC (illegal opcode)
@@ -23,13 +21,6 @@ static void illegal_instruction_handler(int sig, siginfo_t *info, void *context)
     {
         printf("Reason: Illegal opcode.\n");
     }
-
-    // IMPORTANT: SIGILL is a synchronous error.
-    // Returning from this handler will just re-execute the same instruction,
-    // creating an infinite loop. We must exit or longjmp.
-    // printf("Exiting safely to prevent infinite loop.\n");
-    // exit(1);
-
     baresgx_enter_enclave(tcs, 0);
 }
 
@@ -63,7 +54,6 @@ int main(void)
 {
     struct sigaction sa_ill, sa_segv;
 
-    // sa_ill.sa_handler = SIG_DFL;
     sa_ill.sa_sigaction = illegal_instruction_handler;
     sigemptyset(&sa_ill.sa_mask);
     sa_ill.sa_flags = SA_SIGINFO;
@@ -87,7 +77,7 @@ int main(void)
     int aep_counter;
     uint64_t rv = 0;
 
-    tcs = baresgx_load_elf_enclave(ENCLAVE_PATH, ENCLAVE_DEBUG);
+    tcs = baresgx_load_sgxs_enclave(ENCLAVE_SGXS, ENCLAVE_SIG, ENCLAVE_DEBUG, /*aexnotify=*/0);
     baresgx_info("loaded enclave at %p", tcs);
 
     baresgx_info("reading enclave memory..");
