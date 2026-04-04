@@ -11,7 +11,7 @@ LDFLAGS         := -z noexecstack -lbaresgx-urts -L$(BARESGX) -lcrypto
 
 SOURCES         = $(shell ls *.c)
 OBJECTS         = $(SOURCES:.c=.o)
-OUTPUT          = main
+OUTPUT          = app
 
 BUILDDIRS       = $(SUBDIRS:%=build-%)
 CLEANDIRS       = $(SUBDIRS:%=clean-%)

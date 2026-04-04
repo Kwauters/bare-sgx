@@ -5,22 +5,20 @@
 
 static void do_encl_op_add(void *_op)
 {
-    struct encl_op_math *op = _op;
+	struct encl_op_math *op = _op;
 
-    /* TODO *insecure* ptr dereference: needs a check */
-    *op->rv_pt = op->val1 + op->val2;
+	/* TODO *insecure* ptr dereference: needs a check */
+	*op->rv_pt = op->val1 + op->val2;
 }
 
 static void do_encl_op_sub(void *_op)
 {
-    struct encl_op_math *op = _op;
+	struct encl_op_math *op = _op;
 
-    /* TODO *insecure* ptr dereference: needs a check */
-    //*op->rv_pt = op->val1 - op->val2;
-
-    // write to arbitrary address out of scope to trigger exception
-    //*(op + 4000)->rv_pt = op->val1 - op->val2;
-    *op->rv_pt = op->val1 - op->val2;
+	/* TODO *insecure* ptr dereference: needs a check */
+	// write to arbitrary address out of scope to trigger exception
+	*(op + 4000)->rv_pt = op->val1 - op->val2;
+	//*op->rv_pt = op->val1 - op->val2;
 }
 
 /*
@@ -37,24 +35,24 @@ typedef void (*encl_op_t)(void *);
 /* NOTE: need to declare this volatile to preven the compiler from inlining the
  * accesses in encl_body and breaking the manual relocation.. */
 volatile encl_op_t encl_op_array[ENCL_OP_MAX] = {
-    do_encl_op_add,
-    do_encl_op_sub,
+	do_encl_op_add,
+	do_encl_op_sub,
 };
 
 void encl_body(void *rdi, void *rsi)
 {
-    struct encl_op_header *header = (struct encl_op_header *)rdi;
-    encl_op_t op;
+	struct encl_op_header *header = (struct encl_op_header *)rdi;
+	encl_op_t op;
 
-    /* TODO *insecure* ptr dereference: needs a check */
-    if (header->type >= ENCL_OP_MAX)
-        return;
+	/* TODO *insecure* ptr dereference: needs a check */
+	if (header->type >= ENCL_OP_MAX)
+		return;
 
-    /*
-     * The enclave base address needs to be added, as this call site
-     * *cannot be* made rip-relative by the compiler, or fixed up by
-     * any other possible means.
-     */
-    op = ((uint64_t)&__encl_base) + encl_op_array[header->type];
-    (*op)(header);
+	/*
+	 * The enclave base address needs to be added, as this call site
+	 * *cannot be* made rip-relative by the compiler, or fixed up by
+	 * any other possible means.
+	 */
+	op = ((uint64_t)&__encl_base) + encl_op_array[header->type];
+	(*op)(header);
 }

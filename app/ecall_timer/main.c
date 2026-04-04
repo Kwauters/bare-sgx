@@ -2,7 +2,8 @@
 #include "enclave/test_encl.h"
 #include <stdio.h>
 
-#define ENCLAVE_PATH "enclave/encl.elf"
+#define ENCLAVE_SGXS "enclave/encl.sgxs"
+#define ENCLAVE_SIG "enclave/encl.sig"
 #define ENCLAVE_DEBUG 0
 
 int main(void)
@@ -12,7 +13,7 @@ int main(void)
     void *tcs;
     int aep_counter;
 
-    tcs = baresgx_load_elf_enclave(ENCLAVE_PATH, ENCLAVE_DEBUG);
+    tcs = baresgx_load_sgxs_enclave(ENCLAVE_SGXS, ENCLAVE_SIG, ENCLAVE_DEBUG, /*aexnotify=*/0);
     baresgx_info("loaded enclave at %p", tcs);
 
     baresgx_info("reading enclave memory..");

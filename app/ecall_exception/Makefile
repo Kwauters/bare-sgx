@@ -1,7 +1,7 @@
 BARESGX         = ../../urts/
 ENCLAVE         = enclave
 
-SUBDIRS         = $(ENCLAVE) $(BARESGX)
+SUBDIRS         = $(BARESGX) $(ENCLAVE)
 
 CC              := gcc
 LD              := gcc
@@ -11,7 +11,7 @@ LDFLAGS         := -z noexecstack -lbaresgx-urts -L$(BARESGX) -lcrypto
 
 SOURCES         = $(shell ls *.c)
 OBJECTS         = $(SOURCES:.c=.o)
-OUTPUT          = main
+OUTPUT          = app
 
 BUILDDIRS       = $(SUBDIRS:%=build-%)
 CLEANDIRS       = $(SUBDIRS:%=clean-%)
@@ -19,7 +19,7 @@ CLEANDIRS       = $(SUBDIRS:%=clean-%)
 all: $(OUTPUT)
 
 $(OUTPUT): $(BUILDDIRS) $(OBJECTS)
-	$(LD) $(OBJECTS) $(LDFLAGS) -g -o $(OUTPUT)
+	$(LD) $(OBJECTS) $(LDFLAGS) -o $(OUTPUT)
 
 %.o : %.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(INCLUDE) -c $< -o $@
