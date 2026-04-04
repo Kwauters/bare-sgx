@@ -1,4 +1,4 @@
-#include "encl.h"
+#include "test_encl.h"
 
 const uint64_t encl_secret = 42;
 

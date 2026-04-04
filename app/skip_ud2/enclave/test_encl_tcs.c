@@ -1,6 +1,6 @@
 #include <stdint.h>
 
-#include "encl.h"
+#include "test_encl.h"
 
 __attribute__((section(".data, \"aw\""), aligned(4096), used))
 uint8_t encl_ssa_tcs1[4096 * NSSA];

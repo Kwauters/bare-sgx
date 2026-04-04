@@ -1,5 +1,5 @@
 #include "baresgx/urts.h"
-#include "enclave/encl.h"
+#include "enclave/test_encl.h"
 #include <stdio.h>
 #include <inttypes.h>
 
