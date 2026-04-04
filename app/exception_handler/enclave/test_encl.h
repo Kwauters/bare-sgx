@@ -18,8 +18,8 @@ struct encl_op_header {
 
 struct encl_op_math {
 	struct encl_op_header header;
-        uint64_t *val1;
-        uint64_t *val2;
+        uint64_t val1;
+        uint64_t val2;
         uint64_t *rv_pt;
 };
 

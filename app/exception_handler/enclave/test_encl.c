@@ -2,31 +2,21 @@
 /*  Copyright(c) 2016-20 Intel Corporation. */
 
 #include "test_encl.h"
-#include <unistd.h>
 
 static void do_encl_op_add(void *_op)
 {
-    struct encl_op_math *op = _op;
+	struct encl_op_math *op = _op;
 
-    /* TODO *insecure* ptr dereference: needs a check */
-    *op->rv_pt = *op->val1 + *op->val2;
+	/* TODO *insecure* ptr dereference: needs a check */
+	*op->rv_pt = op->val1 + op->val2;
 }
 
 static void do_encl_op_sub(void *_op)
 {
-    struct encl_op_math *op = _op;
+	struct encl_op_math *op = _op;
 
-    // amount tune-able to get more/fewer interrups, for testing purposes
-    // amount inherently unpredicatble, as it depent on how often the os interrupted the enclave.
-    /*
-    int i;
-    while (i < 2e7)
-    {
-        i++;
-    }
-        */
-    /* TODO *insecure* ptr dereference: needs a check */
-    *op->rv_pt = *op->val1 - *op->val2;
+	/* TODO *insecure* ptr dereference: needs a check */
+	*op->rv_pt = op->val1 - op->val2;
 }
 
 static void do_encl_op_div(void *_op)
@@ -34,14 +24,8 @@ static void do_encl_op_div(void *_op)
     struct encl_op_math *op = _op;
 
     /* TODO *insecure* ptr dereference: needs a check */
-    *op->rv_pt = *op->val1 / *op->val2;
-
-    //*op->rv_pt = op->val1 / 0;
-
-    // Signal handler in user space to catch divby0,
-    // calling ERESUME and letting enclave solve the issue.
-
-    // or try call OCALL form inside enclaven and eresume after.
+	*op->rv_pt = op->val1 / op->val2;
+	//*op->rv_pt = op->val1 / 0;
 }
 
 /*
@@ -58,49 +42,31 @@ typedef void (*encl_op_t)(void *);
 /* NOTE: need to declare this volatile to preven the compiler from inlining the
  * accesses in encl_body and breaking the manual relocation.. */
 volatile encl_op_t encl_op_array[ENCL_OP_MAX] = {
-    do_encl_op_add,
-    do_encl_op_sub,
-    do_encl_op_div,
+	do_encl_op_add,
+	do_encl_op_sub,
+	do_encl_op_div,
 };
 
 void encl_body(void *rdi, void *rsi)
 {
-    struct encl_op_header *header = (struct encl_op_header *)rdi;
-    encl_op_t op;
+	struct encl_op_header *header = (struct encl_op_header *)rdi;
+	encl_op_t op;
 
-    /* TODO *insecure* ptr dereference: needs a check */
-    if (header->type >= ENCL_OP_MAX)
-        return;
+	/* TODO *insecure* ptr dereference: needs a check */
+	if (header->type >= ENCL_OP_MAX)
+		return;
 
-    /*
-     * The enclave base address needs to be added, as this call site
-     * *cannot be* made rip-relative by the compiler, or fixed up by
-     * any other possible means.
-     */
-    op = ((uint64_t)&__encl_base) + encl_op_array[header->type];
-    (*op)(header);
+	/*
+	 * The enclave base address needs to be added, as this call site
+	 * *cannot be* made rip-relative by the compiler, or fixed up by
+	 * any other possible means.
+	 */
+	op = ((uint64_t)&__encl_base) + encl_op_array[header->type];
+	(*op)(header);
 }
 
 void encl_exception_handler(void *rdi, void *rsi)
 {
-    struct encl_op_header *header = (struct encl_op_header *)rdi;
-    encl_op_t op;
-
-    if (header->type >= ENCL_OP_MAX)
-        return;
-
-    op = ((uint64_t)&__encl_base) + encl_op_array[header->type];
-
-    struct encl_op_math *op_math = (struct encl_op_math *)rdi;
-
-    /*
-    if ((op == do_encl_op_div) && (op_math->val2 == 0))
-    {
-        *op_math->val2 = 1;
-    }
-    */
-    if ((op == do_encl_op_div))
-    {
-        *op_math->val2 += 1;
-    }
+	(void)rdi;
+	(void)rsi;
 }
