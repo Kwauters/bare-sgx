@@ -10,6 +10,12 @@ static void set_secret(uint64_t *pt)
     asm("ud2");
 }
 
+static void ud_handler(struct ssa_frame *frame)
+{
+    // Increments RIP to skip the faulting instruction (UD2 is 2 bytes)
+    frame->sgx_gpr.rip += 2;
+}
+
 /*
 Registers upon entry:
     RDI - argument
@@ -31,6 +37,13 @@ void encl_exception_handler(void *rdi, void *rsi, void *rdx, void *rcx)
 {
     (void)rdi;
     (void)rsi;
-    (void)rdx;
-    (void)rcx;
+
+    uint64_t cssa = (uint64_t)rdx;
+    struct sgx_tcs *tcs = (struct sgx_tcs *)rcx;
+
+    struct ssa_frame *frame = (struct ssa_frame *)((uint64_t)tcs + (cssa * 4096));
+    if (frame->sgx_gpr.exitinfo.valid == 1)
+    {
+        ud_handler(frame);
+    }
 }
