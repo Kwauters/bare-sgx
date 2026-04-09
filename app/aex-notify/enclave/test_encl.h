@@ -9,7 +9,7 @@
 extern void encl_entry(void);
 
 /* enclave API */
-void encl_body(void *rdi, void *rsi);
+void encl_body(void *rdi, void *rsi, void *rdx);
 void encl_exception_handler(void *rdi, void *rsi, void *rdx, void *rcx);
 
 #endif

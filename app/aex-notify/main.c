@@ -7,6 +7,7 @@
 #define ENCLAVE_SGXS "enclave/encl.sgxs"
 #define ENCLAVE_SIG "enclave/encl.sig"
 #define ENCLAVE_DEBUG 0
+#define ENCLAVE_AEXNOTIFY 1
 
 void *tcs;
 
@@ -22,6 +23,7 @@ static void illegal_instruction_handler(int sig, siginfo_t *info, void *context)
         printf("Reason: Illegal opcode.\n");
     }
     baresgx_enter_enclave(tcs, 0);
+    printf("SHOULDN'T GET HERE!!!\n");
 }
 
 static void segfault_handler(int sig, siginfo_t *info, void *context)
@@ -77,7 +79,7 @@ int main(void)
     int aep_counter;
     uint64_t rv = 0;
 
-    tcs = baresgx_load_sgxs_enclave(ENCLAVE_SGXS, ENCLAVE_SIG, ENCLAVE_DEBUG, /*aexnotify=*/0);
+    tcs = baresgx_load_sgxs_enclave(ENCLAVE_SGXS, ENCLAVE_SIG, ENCLAVE_DEBUG, ENCLAVE_AEXNOTIFY);
     baresgx_info("loaded enclave at %p", tcs);
 
     baresgx_info("reading enclave memory..");
@@ -101,12 +103,14 @@ int main(void)
     encl pages shoul be in cache already, so only aep's are from faults
     */
     rv = 0;
-    baresgx_info("reseting rv value to %" PRIu64 "\n", rv);
+    baresgx_info("reseting rv value to %" PRIu64, rv);
+    reset_aep_counter();
+    baresgx_info("reseting aep_counter");
     baresgx_info("calling enclave TCS..");
     baresgx_enter_enclave(tcs, (uint64_t)&rv);
     printf("\tL enclave returned %" PRIu64 "\n", rv);
     aep_counter = get_aep_counter();
-    baresgx_info("aep_counter after fist operation = %d\n", aep_counter);
+    baresgx_info("aep_counter after second operation = %d\n", aep_counter);
 
     return 0;
 }

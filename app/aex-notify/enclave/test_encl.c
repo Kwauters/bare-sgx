@@ -2,10 +2,24 @@
 
 const uint64_t encl_secret = 42;
 
+static void set_ssa_aexnotify(struct sgx_tcs *tcs, uint64_t cssa, uint64_t flag)
+{
+    struct ssa_frame *frame = (struct ssa_frame *)((uint64_t)tcs + ((cssa + 1) * 4096));
+
+    if (flag)
+    {
+        frame->sgx_gpr.reserved.aex_notify = 1;
+    }
+    else
+    {
+        frame->sgx_gpr.reserved.aex_notify = 0;
+    }
+}
+
 static void set_secret(uint64_t *pt)
 {
-    asm("ud2");
-    asm("ud2");
+    // asm("ud2");
+    // asm("ud2");
     *pt = encl_secret;
     asm("ud2");
 }
@@ -20,9 +34,11 @@ static void ud_handler(struct ssa_frame *frame)
 Registers upon entry:
     RDI - argument
     RSI - host ECALL context
+    RDX - TCS
 */
-void encl_body(void *rdi, void *rsi)
+void encl_body(void *rdi, void *rsi, void *rdx)
 {
+    set_ssa_aexnotify(rdx, 0, 1);
     set_secret(rdi);
 }
 
@@ -40,10 +56,18 @@ void encl_exception_handler(void *rdi, void *rsi, void *rdx, void *rcx)
 
     uint64_t cssa = (uint64_t)rdx;
     struct sgx_tcs *tcs = (struct sgx_tcs *)rcx;
+    // exception handling should't run with notify, since we only have 2 SSA frames
+    // perhaps it's off by default? check this!!!
+    set_ssa_aexnotify(tcs, cssa, 0);
 
     struct ssa_frame *frame = (struct ssa_frame *)((uint64_t)tcs + (cssa * 4096));
     if (frame->sgx_gpr.exitinfo.valid == 1)
     {
-        ud_handler(frame);
+        // 6 = exception vector for "Invalid opcode"
+        // for others see SDM Vol-3D part-4 Table 38.9.1.2
+        if (frame->sgx_gpr.exitinfo.vector == 6)
+        {
+            ud_handler(frame);
+        }
     }
 }

@@ -19,7 +19,7 @@ encl.elf: test_encl_bootstrap.S test_encl.c
 	$(CC) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 
 %.sgxs: %.elf
-	../../../urts/elf2sgxs --nssa=2 $^ $@
+	../../../urts/elf2sgxs --nssa=2 --aexnotify $^ $@
 	$(SGXS_TOOLS)sgxs-info summary $@ || true
 	sha256sum $@ || true
 
