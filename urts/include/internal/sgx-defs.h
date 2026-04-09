@@ -270,6 +270,13 @@ struct exit_info
 	uint32_t valid : 1;		/* 0: unsupported exceptions, 1: Supported exceptions */
 };
 
+struct reserved_field_t
+{
+	uint32_t reserved_1 : 24;
+	uint32_t aex_notify : 1; // Flag enabling AEX-Notify for this SSA context
+	uint32_t reserved_2 : 7;
+};
+
 struct gprsgx
 {
 	uint64_t rax;
@@ -294,7 +301,7 @@ struct gprsgx
 	uint64_t urbp;	   /*Non-Enclave (outside) RBP pointer. Saved by EENTER, restored on AEX.*/
 	struct exit_info exitinfo; /*Contains information about exceptions that cause AEXs,
 						*which might be needed by enclave software (see Section 38.9.1.1).*/
-	uint32_t reserved;
+	struct reserved_field_t reserved; /* bits 0-23: reserved, bit 24: aex_notify, bits 25-31: reserved*/
 	uint64_t fsbase;
 	uint64_t gsbase;
 };
