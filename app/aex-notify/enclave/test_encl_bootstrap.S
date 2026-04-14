@@ -82,65 +82,53 @@ encl_entry:
 
     pop     %rbx          # TCS
     pop     %rax          # CSSA
+	pop     %r11 		  # caller_rsp
+
+.edeccssa:
+	mov	$9, %rax
+	enclu
 
 
 .restore_ssa_0_state:
-	# TODO: look at https://github.com/intel/confidential-computing.sgx/blob/5e5f6e6c7b8a410ebf730e2123377531d4a32efe/sdk/trts/linux/trts_pic.S#L660
-
-
-
 	# Calculate SSA[0] frame adress
-	# SSA frames start 1 frame after TCS so:
-	# 		frame = TCS + 4096 + (CSSA-1)*4096 = TCS + CSSA*4096
+	# frame = TCS + 4096 + (CSSA-1)*4096 = TCS + CSSA*4096
 	# sgx_gpr is last 184 bytes of ssa frame: 4096 - 184 = 3912
 	mov 	%rbx, %rcx		# RCX = TCS
 	add     $4096, %rcx		# RCX = SSA[0]
 	add     $3912, %rcx		# RCX = sgx_gpr
 
-	# Old version of code above
-	# shl     $12, %rax		# RAX = CSSA * 4096
-	# add		%rbx, %rax		# RAX = TCS + CSSA*4096
-	# add     $3912, %rax     # RAX = &gpr
-	# mov 	%rax, %rcx		# RCX = &gpr, we need RAX for other used
+	mov     8*0(%rcx), %rax
+    push    %rax           				/* push rax */
+    mov     8*1(%rcx), %rax
+    push    %rax                		/* push rcx */
+    mov     8*4(%rcx), %rax  			/* xax: rsp */
+	/* x86_64 requires a 128-bytes red zone. We need to allocate buffer to avoid touching the red zone. */
+    sub     $(8 + 128), %rax   /* allocate buffer to skip red zone and save rip */
 
-	# restore register state
-	# Skip RAX and RCX for now they're our temp registers)
-    mov     16(%rcx), %rdx        # rdx
-    mov     24(%rcx), %rbx        # rbx
-    mov     32(%rcx), %rsp        # rsp
-    mov     40(%rcx), %rbp        # rbp
-    mov     48(%rcx), %rsi        # rsi
-    mov     56(%rcx), %rdi        # rdi
-    mov     64(%rcx), %r8         # r8
-    mov     72(%rcx), %r9         # r9
-    mov     80(%rcx), %r10        # r10
-    mov     88(%rcx), %r11        # r11
-    mov     96(%rcx), %r12        # r12
-    mov     104(%rcx), %r13       # r13
-    mov     112(%rcx), %r14       # r14
-    mov     120(%rcx), %r15       # r15
+	/* restore registers except rax, rcx, rsp */
+    mov     8*2(%rcx), %rdx
+    mov     8*3(%rcx), %rbx
+    mov     8*5(%rcx), %rbp
+    mov     8*6(%rcx), %rsi
+    mov     8*7(%rcx), %rdi
+    mov     8*8(%rcx), %r8
+    mov     8*9(%rcx), %r9
+    mov     8*10(%rcx), %r10
+    mov     8*11(%rcx), %r11
+    mov     8*12(%rcx), %r12
+    mov     8*13(%rcx), %r13
+    mov     8*14(%rcx), %r14
+    mov     8*15(%rcx), %r15
+    push    8*16(%rcx)
+    popf    /* make sure the following instructions do not affect flags */
+    mov     8*17(%rcx), %rcx
 
-	# What to do about ursp and urbp???
+    mov     %rcx, (%rax)               /* save rip to the new stack */
+    pop     %rcx                       /* restore rcx */
+    pop     %rsp                       /* rsp: rax */
+    xchg    %rax, %rsp
 
-	# Restore RFLAGS (offset 128 in sgx_gpr)
-	mov     128(%rcx), %rax
-	push    %rax
-	popfq
-
-	# EDECCSSA
-	mov	$9, %rax
-	enclu
-
-	# Push saved RIP to stack as return address
-	mov     136(%rcx), %rax       # RIP
-	push    %rax
-
-	# Restore RCX and RAX
-	mov     0(%rcx), %rax         # rax
-    mov     8(%rcx), %rcx         # rcx
-
-	# resume at saved RIP
-	ret
+    ret     $(128)           /* pop rip and red zone (if any) */
 
 .illegal:
 	ud2
