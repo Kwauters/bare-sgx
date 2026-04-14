@@ -28,6 +28,8 @@ baresgx_default_aep:
     call c_aep_handler
     pop %rcx
     pop %rbx
+    .global baresgx_aep_resume_assembly
 baresgx_aep_resume_assembly:
     mov $3, %rax # ENCLU_ERESUME = 3
     enclu
+    ud2 # should never be reached.

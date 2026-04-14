@@ -10,18 +10,14 @@
 #define ENCLAVE_AEXNOTIFY 1
 
 void *tcs;
+uint64_t rv = 0;
 
 static void illegal_instruction_handler(int sig, siginfo_t *info, void *context)
 {
     printf("\n--- Signal Caught ---\n");
-    printf("Signal Number: %d (SIGILL)\n", sig);
-    printf("Faulting Address: %p\n", info->si_addr);
-
-    // Common code for SIGILL: ILL_ILLOPC (illegal opcode)
-    if (info->si_code == ILL_ILLOPC)
-    {
-        printf("Reason: Illegal opcode.\n");
-    }
+    printf("\tL Signal Number: %d (SIGILL)\n", sig);
+    printf("\tL Faulting Address: %p\n", info->si_addr);
+    printf("\tL Calling into exception handler!\n");
     baresgx_enter_enclave(tcs, 0);
     printf("SHOULDN'T GET HERE!!!\n");
 }
@@ -30,11 +26,7 @@ static void segfault_handler(int sig, siginfo_t *info, void *context)
 {
     printf("\n--- Signal Caught ---\n");
     printf("Signal Number: %d (SIGSEGV)\n", sig);
-
-    /* Faulting address */
     printf("Faulting Address: %p\n", info->si_addr);
-
-    /* si_code can be SEGV_MAPERR or SEGV_ACCERR */
     if (info->si_code == SEGV_MAPERR)
     {
         printf("Reason: Address not mapped to object (SEGV_MAPERR).\n");
@@ -47,7 +39,6 @@ static void segfault_handler(int sig, siginfo_t *info, void *context)
     {
         printf("Reason: si_code = %d\n", info->si_code);
     }
-
     printf("Exiting safely.\n");
     exit(1);
 }
@@ -76,17 +67,13 @@ int main(void)
         return 1;
     }
 
-    int aep_counter;
-    uint64_t rv = 0;
-
     tcs = baresgx_load_sgxs_enclave(ENCLAVE_SGXS, ENCLAVE_SIG, ENCLAVE_DEBUG, ENCLAVE_AEXNOTIFY);
     baresgx_info("loaded enclave at %p", tcs);
 
     baresgx_info("reading enclave memory..");
     printf("\tL mem at %p is %lx\n", (void *)tcs, *((uint64_t *)tcs));
 
-    aep_counter = get_aep_counter();
-    baresgx_info("aep_counter before first entry = %d\n", aep_counter);
+    baresgx_info("aep_counter before first entry = %d\n", get_aep_counter());
 
     /*
     first call
@@ -95,8 +82,7 @@ int main(void)
     baresgx_info("calling enclave TCS..");
     baresgx_enter_enclave(tcs, (uint64_t)&rv);
     printf("\tL enclave returned %" PRIu64 "\n", rv);
-    aep_counter = get_aep_counter();
-    baresgx_info("aep_counter after fist operation = %d\n", aep_counter);
+    baresgx_info("aep_counter after fist operation = %d\n", get_aep_counter());
 
     /*
     second call
@@ -109,8 +95,7 @@ int main(void)
     baresgx_info("calling enclave TCS..");
     baresgx_enter_enclave(tcs, (uint64_t)&rv);
     printf("\tL enclave returned %" PRIu64 "\n", rv);
-    aep_counter = get_aep_counter();
-    baresgx_info("aep_counter after second operation = %d\n", aep_counter);
+    baresgx_info("aep_counter after second operation = %d\n", get_aep_counter());
 
     return 0;
 }

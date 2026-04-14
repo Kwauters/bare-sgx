@@ -4,7 +4,8 @@ const uint64_t encl_secret = 42;
 
 static void set_ssa_aexnotify(struct sgx_tcs *tcs, uint64_t cssa, uint64_t flag)
 {
-    struct ssa_frame *frame = (struct ssa_frame *)((uint64_t)tcs + ((cssa + 1) * 4096));
+    /*ssa frames start, the page after the tcs. so ssa[0] is located at *tcs+4096 */
+    struct ssa_frame *frame = (struct ssa_frame *)((uint64_t)tcs + 4096 + (cssa * 4096));
 
     if (flag)
     {
@@ -54,13 +55,14 @@ void encl_exception_handler(void *rdi, void *rsi, void *rdx, void *rcx)
     (void)rdi;
     (void)rsi;
 
-    uint64_t cssa = (uint64_t)rdx;
+    // uint64_t cssa = (uint64_t)rdx;
     struct sgx_tcs *tcs = (struct sgx_tcs *)rcx;
-    // exception handling should't run with notify, since we only have 2 SSA frames
-    // perhaps it's off by default? check this!!!
-    set_ssa_aexnotify(tcs, cssa, 0);
 
-    struct ssa_frame *frame = (struct ssa_frame *)((uint64_t)tcs + (cssa * 4096));
+    // exception handling (ssa[1]) should't run with notify, since we only have 2 SSA frames
+    set_ssa_aexnotify(tcs, 1, 0);
+
+    // ssa frames start, the page after the tcs. so ssa[0] is located at *tcs+4096
+    struct ssa_frame *frame = (struct ssa_frame *)((uint64_t)tcs + 4096);
     if (frame->sgx_gpr.exitinfo.valid == 1)
     {
         // 6 = exception vector for "Invalid opcode"
