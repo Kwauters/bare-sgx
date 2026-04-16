@@ -12,16 +12,22 @@
 void *tcs;
 uint64_t rv = 0;
 
+/*we do need this handler to be registered, otherwise the OS will halt upon the illegal instruction*/
 static void illegal_instruction_handler(int sig, siginfo_t *info, void *context)
 {
     printf("\n--- Signal Caught ---\n");
     printf("\tL Signal Number: %d (SIGILL)\n", sig);
     printf("\tL Faulting Address: %p\n", info->si_addr);
+
+    // Don't need to EENTER here, as we do excpetion handling upon ERESUME
+    /*
     printf("\tL Calling into exception handler!\n");
     baresgx_enter_enclave(tcs, 0);
     printf("SHOULDN'T GET HERE!!!\n");
+    */
 }
 
+/*Mainly here for debug purposes and cleaner error messages*/
 static void segfault_handler(int sig, siginfo_t *info, void *context)
 {
     printf("\n--- Signal Caught ---\n");
@@ -77,7 +83,7 @@ int main(void)
 
     /*
     first call
-    will load enlave pages
+    will load enlave pages to cache for first time
     */
     baresgx_info("calling enclave TCS..");
     baresgx_enter_enclave(tcs, (uint64_t)&rv);
@@ -85,10 +91,34 @@ int main(void)
     baresgx_info("aep_counter after fist operation = %d\n", get_aep_counter());
 
     /*
-    second call
+    second call (with rv set so Illegal Opcode will be triggered)
     encl pages shoul be in cache already, so only aep's are from faults
     */
-    rv = 0;
+    rv = 1;
+    baresgx_info("reseting rv value to %" PRIu64, rv);
+    reset_aep_counter();
+    baresgx_info("reseting aep_counter");
+    baresgx_info("calling enclave TCS..");
+    baresgx_enter_enclave(tcs, (uint64_t)&rv);
+    printf("\tL enclave returned %" PRIu64 "\n", rv);
+    baresgx_info("aep_counter after second operation = %d\n", get_aep_counter());
+
+    /*
+    third call
+    */
+    rv = 2;
+    baresgx_info("reseting rv value to %" PRIu64, rv);
+    reset_aep_counter();
+    baresgx_info("reseting aep_counter");
+    baresgx_info("calling enclave TCS..");
+    baresgx_enter_enclave(tcs, (uint64_t)&rv);
+    printf("\tL enclave returned %" PRIu64 "\n", rv);
+    baresgx_info("aep_counter after second operation = %d\n", get_aep_counter());
+
+    /*
+    fourth call
+    */
+    rv = 1;
     baresgx_info("reseting rv value to %" PRIu64, rv);
     reset_aep_counter();
     baresgx_info("reseting aep_counter");

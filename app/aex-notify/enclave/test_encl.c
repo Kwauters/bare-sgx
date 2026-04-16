@@ -19,10 +19,25 @@ static void set_ssa_aexnotify(struct sgx_tcs *tcs, uint64_t cssa, uint64_t flag)
 
 static void set_secret(uint64_t *pt)
 {
-    // asm("ud2");
-    // asm("ud2");
-    *pt = encl_secret;
-    asm("ud2");
+    if (*pt == 1)
+    {
+        asm("ud2");
+        asm("ud2");
+
+        /*
+        //this works fine, the enclave is (timer)interrupted many times over, yet continues
+        uint64_t i = 0;
+        while (i < 1e6)
+        {
+            i++;
+        }
+        */
+
+        // this segfaults: a SEGV_MAPERR at adress `0x10000`
+        //*pt = *pt + encl_secret;
+        return;
+    }
+    *pt = *pt + encl_secret;
 }
 
 static void ud_handler(struct ssa_frame *frame)

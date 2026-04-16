@@ -84,30 +84,26 @@ encl_entry:
     pop     %rax          # CSSA
 	pop     %r11 		  # caller_rsp
 
-.edeccssa:
-	mov	$9, %rax
-	enclu
-
-
 .restore_ssa_0_state:
-	# Calculate SSA[0] frame adress
-	# frame = TCS + 4096 + (CSSA-1)*4096 = TCS + CSSA*4096
-	# sgx_gpr is last 184 bytes of ssa frame: 4096 - 184 = 3912
+	/*
+	* Calculate SSA[0] frame adress
+	* frame = TCS + 4096 + (CSSA-1)*4096 = TCS + CSSA*4096
+	* sgx_gpr is last 184 bytes of ssa frame: 4096 - 184 = 3912
+	*/
 	mov 	%rbx, %rcx		# RCX = TCS
 	add     $4096, %rcx		# RCX = SSA[0]
 	add     $3912, %rcx		# RCX = sgx_gpr
 
-	mov     8*0(%rcx), %rax
-    push    %rax           				/* push rax */
-    mov     8*1(%rcx), %rax
-    push    %rax                		/* push rcx */
-    mov     8*4(%rcx), %rax  			/* xax: rsp */
-	/* x86_64 requires a 128-bytes red zone. We need to allocate buffer to avoid touching the red zone. */
-    sub     $(8 + 128), %rax   /* allocate buffer to skip red zone and save rip */
+	/* Save RIP and RAX to global variables */
+    mov      8*17(%rcx), %rax
+    mov      %rax, aex_rip(%rip)
+    mov      8*0(%rcx), %rax
+    mov      %rax, aex_rax(%rip)
 
-	/* restore registers except rax, rcx, rsp */
+	/* restore other registers */
     mov     8*2(%rcx), %rdx
     mov     8*3(%rcx), %rbx
+	mov     8*4(%rcx), %rsp
     mov     8*5(%rcx), %rbp
     mov     8*6(%rcx), %rsi
     mov     8*7(%rcx), %rdi
@@ -119,23 +115,34 @@ encl_entry:
     mov     8*13(%rcx), %r13
     mov     8*14(%rcx), %r14
     mov     8*15(%rcx), %r15
-    push    8*16(%rcx)
-    popf    /* make sure the following instructions do not affect flags */
-    mov     8*17(%rcx), %rcx
+    push    8*16(%rcx) 			/*rflags*/
+    popf
 
-    mov     %rcx, (%rax)               /* save rip to the new stack */
-    pop     %rcx                       /* restore rcx */
-    pop     %rsp                       /* rsp: rax */
-    xchg    %rax, %rsp
+	/* restore rcx last (overwrites pointer to sgx_gpr) */
+	mov      8*1(%rcx), %rcx
 
-    ret     $(128)           /* pop rip and red zone (if any) */
+	# EDECCSSA
+    movq	$9, %rax
+    enclu
+
+    # Restore RAX and jump to RIP
+    movq   	aex_rax(%rip), %rax
+	jmp		*aex_rip(%rip)
 
 .illegal:
 	ud2
 
-	.section .data
+
+.data
+# Global vars to hold register values during resumption flow.
+	.balign 8
+aex_rip:
+    .quad 0
+aex_rax:
+    .quad 0
+
+# Stack of TCS #1
 	.balign 4096
-	# Stack of TCS #1
 	.space 4096
 encl_stack:
 	.balign 4096
