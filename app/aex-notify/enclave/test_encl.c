@@ -34,7 +34,7 @@ static void set_secret(uint64_t *pt)
         */
 
         // this segfaults: a SEGV_MAPERR at adress `0x10000`
-        //*pt = *pt + encl_secret;
+        *pt = *pt + encl_secret;
         return;
     }
     *pt = *pt + encl_secret;
@@ -58,12 +58,19 @@ void encl_body(void *rdi, void *rsi, void *rdx)
     set_secret(rdi);
 }
 
+extern uint64_t aex_rip, aex_rax;
+extern uint64_t get_atomic_start();
+extern uint64_t get_atomic_end();
+
 /*
 Registers upon entry:
     RDI - exit_info
     RSI - host ECALL context
     RDX - CSSA
     RCX - TCS
+
+NOTE: SSA[1] is expected to always run without AEX-Notify
+        (initialized to zero upon enclave loading)
 */
 void encl_exception_handler(void *rdi, void *rsi, void *rdx, void *rcx)
 {
@@ -72,9 +79,6 @@ void encl_exception_handler(void *rdi, void *rsi, void *rdx, void *rcx)
 
     // uint64_t cssa = (uint64_t)rdx;
     struct sgx_tcs *tcs = (struct sgx_tcs *)rcx;
-
-    // exception handling (ssa[1]) should't run with notify, since we only have 2 SSA frames
-    set_ssa_aexnotify(tcs, 1, 0);
 
     // ssa frames start, the page after the tcs. so ssa[0] is located at *tcs+4096
     struct ssa_frame *frame = (struct ssa_frame *)((uint64_t)tcs + 4096);
@@ -86,5 +90,12 @@ void encl_exception_handler(void *rdi, void *rsi, void *rdx, void *rcx)
         {
             ud_handler(frame);
         }
+    }
+
+    /* AEX-Notify restartable atomic section */
+    if (!(frame->sgx_gpr.rip >= get_atomic_start() && frame->sgx_gpr.rip < get_atomic_end()))
+    {
+	aex_rip = frame->sgx_gpr.rip;
+	aex_rax = frame->sgx_gpr.rax;
     }
 }

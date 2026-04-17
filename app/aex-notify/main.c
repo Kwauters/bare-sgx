@@ -127,5 +127,6 @@ int main(void)
     printf("\tL enclave returned %" PRIu64 "\n", rv);
     baresgx_info("aep_counter after second operation = %d\n", get_aep_counter());
 
+    baresgx_info("all is well; exiting..");
     return 0;
 }

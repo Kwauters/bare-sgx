@@ -95,15 +95,14 @@ encl_entry:
 	add     $3912, %rcx		# RCX = sgx_gpr
 
 	/* Save RIP and RAX to global variables */
-    mov      8*17(%rcx), %rax
-    mov      %rax, aex_rip(%rip)
-    mov      8*0(%rcx), %rax
-    mov      %rax, aex_rax(%rip)
+    #mov      8*17(%rcx), %rax
+    #mov      %rax, aex_rip(%rip)
+    #mov      8*0(%rcx), %rax
+    #mov      %rax, aex_rax(%rip)
 
 	/* restore other registers */
     mov     8*2(%rcx), %rdx
     mov     8*3(%rcx), %rbx
-	mov     8*4(%rcx), %rsp
     mov     8*5(%rcx), %rbp
     mov     8*6(%rcx), %rsi
     mov     8*7(%rcx), %rdi
@@ -115,29 +114,52 @@ encl_entry:
     mov     8*13(%rcx), %r13
     mov     8*14(%rcx), %r14
     mov     8*15(%rcx), %r15
+    //NOTE: we do this on SSA[1] stack _before_ restoring SSA[0] stack to avoid
+    //clobbering the red zone or smashex vulnerabilities(!)
+    // following instructions cannot modify flags
     push    8*16(%rcx) 			/*rflags*/
     popf
+    mov     8*4(%rcx), %rsp
 
 	/* restore rcx last (overwrites pointer to sgx_gpr) */
 	mov      8*1(%rcx), %rcx
 
 	# EDECCSSA
     movq	$9, %rax
+    .global atomic_start
+atomic_start:
     enclu
 
     # Restore RAX and jump to RIP
     movq   	aex_rax(%rip), %rax
 	jmp		*aex_rip(%rip)
 
+
+    .global atomic_end
+atomic_end:
 .illegal:
 	ud2
 
+	/*
+	 * Manual wrappers to ensure these are PIC-relative to enclave base
+	 */
+	.global get_atomic_start
+get_atomic_start:
+	lea atomic_start(%rip), %rax
+	ret
+
+	.global get_atomic_end
+get_atomic_end:
+	lea atomic_end(%rip), %rax
+	ret
 
 .data
 # Global vars to hold register values during resumption flow.
 	.balign 8
+    .global aex_rip
 aex_rip:
     .quad 0
+    .global aex_rax
 aex_rax:
     .quad 0
 
