@@ -2,6 +2,25 @@
 
 const uint64_t encl_secret = 42;
 
+/*Limit chosen arbitrarily, as example*/
+#define AEX_COUNTER_LIMIT 100
+uint64_t aex_counter;
+
+static void reset_aex_counter()
+{
+    aex_counter = 0;
+}
+
+static void aex_counter_mitigation()
+{
+    aex_counter++;
+    if (aex_counter > AEX_COUNTER_LIMIT)
+    {
+        asm("hlt");
+        /*we probably want a better way to halt the enclave than to crash it like this*/
+    }
+}
+
 static void set_ssa_aexnotify(struct sgx_tcs *tcs, uint64_t cssa, uint64_t flag)
 {
     /*ssa frames start, the page after the tcs. so ssa[0] is located at *tcs+4096 */
@@ -19,23 +38,28 @@ static void set_ssa_aexnotify(struct sgx_tcs *tcs, uint64_t cssa, uint64_t flag)
 
 static void set_secret(uint64_t *pt)
 {
+    /*
+    special cases to trigger exceptions
+    */
     if (*pt == 1)
     {
         asm("ud2");
         asm("ud2");
-
-        /*
-        //this works fine, the enclave is (timer)interrupted many times over, yet continues
+    }
+    else if (*pt == 3)
+    {
         uint64_t i = 0;
-        while (i < 1e6)
+        /*
+         * tunable amount of wait time.
+         *     during testing,
+         *     `1e8` tended to result in between 60 to 90 interrupts,
+         *     with `2e8` almost always going >100, thus casuing the halt
+         * if it's high enough, the enlcave will be interrupted more than the preset limit
+         */
+        while (i < 2e8)
         {
             i++;
         }
-        */
-
-        // this segfaults: a SEGV_MAPERR at adress `0x10000`
-        *pt = *pt + encl_secret;
-        return;
     }
     *pt = *pt + encl_secret;
 }
@@ -55,6 +79,7 @@ Registers upon entry:
 void encl_body(void *rdi, void *rsi, void *rdx)
 {
     set_ssa_aexnotify(rdx, 0, 1);
+    reset_aex_counter();
     set_secret(rdi);
 }
 
@@ -92,10 +117,14 @@ void encl_exception_handler(void *rdi, void *rsi, void *rdx, void *rcx)
         }
     }
 
+    /*Interrupt counting*/
+    aex_counter_mitigation();
+
     /* AEX-Notify restartable atomic section */
     if (!(frame->sgx_gpr.rip >= get_atomic_start() && frame->sgx_gpr.rip < get_atomic_end()))
     {
 	aex_rip = frame->sgx_gpr.rip;
 	aex_rax = frame->sgx_gpr.rax;
     }
+    /*TODO: What do we do when the rip, does fall inside this intervall?*/
 }

@@ -91,7 +91,8 @@ int main(void)
     baresgx_info("aep_counter after fist operation = %d\n", get_aep_counter());
 
     /*
-    second call (with rv set so Illegal Opcode will be triggered)
+    second call
+    with rv set so Illegal Opcode will be triggered
     encl pages shoul be in cache already, so only aep's are from faults
     */
     rv = 1;
@@ -117,8 +118,10 @@ int main(void)
 
     /*
     fourth call
+    rv set to trigger the wait-loop, causing timer interrupts
+    if interrupt count exeeds preset limit, enclave is halted.
     */
-    rv = 1;
+    rv = 3;
     baresgx_info("reseting rv value to %" PRIu64, rv);
     reset_aep_counter();
     baresgx_info("reseting aep_counter");
