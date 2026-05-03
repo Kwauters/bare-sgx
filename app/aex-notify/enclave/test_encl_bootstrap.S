@@ -94,15 +94,7 @@ encl_entry:
 	add     $4096, %rcx		# RCX = SSA[0]
 	add     $3912, %rcx		# RCX = sgx_gpr
 
-	/* Save RIP and RAX to global variables */
-    #mov      8*17(%rcx), %rax
-    #mov      %rax, aex_rip(%rip)
-    #mov      8*0(%rcx), %rax
-    #mov      %rax, aex_rax(%rip)
-
 	/* restore other registers */
-    mov     8*2(%rcx), %rdx
-    mov     8*3(%rcx), %rbx
     mov     8*5(%rcx), %rbp
     mov     8*6(%rcx), %rsi
     mov     8*7(%rcx), %rdi
@@ -121,19 +113,35 @@ encl_entry:
     popf
     mov     8*4(%rcx), %rsp
 
-	/* restore rcx last (overwrites pointer to sgx_gpr) */
-	mov      8*1(%rcx), %rcx
-
-	# EDECCSSA
-    movq	$9, %rax
     .global atomic_start
 atomic_start:
+	lea	encl_stack(%rip), %rdx 	# stack base addres
+
+	movq aex_rip(%rip), %rbx	# interrputed instruction
+	movl    $12, %ecx
+	shrx    %rcx, %rbx, %rbx
+	shlx    %rcx, %rbx, %rbx	# Align rbx to a 4KB page boundary
+
+	# Prefetch all cache lines in stack page and code page
+	mov $4096, %ecx
+.prefetch_loop:
+	lea -0x40(%ecx), %ecx 		# ecx -= 64
+	mov (%rdx, %rcx), %rax		# stack page tickle
+	mov (%rbx, %rcx), %rax		# code page tickle
+	jrcxz   .edeccssa       	# if ecx == 0, exit loop
+    jmp     .prefetch_loop 		# loop back (loops 64 times)
+
+.edeccssa:
+	# EDECCSSA
+    movq	$9, %rax
     enclu
 
     # Restore RAX and jump to RIP
     movq   	aex_rax(%rip), %rax
+    movq   	aex_rcx(%rip), %rcx
+	movq   	aex_rdx(%rip), %rdx
+	movq   	aex_rbx(%rip), %rbx
 	jmp		*aex_rip(%rip)
-
 
     .global atomic_end
 atomic_end:
@@ -162,6 +170,16 @@ aex_rip:
     .global aex_rax
 aex_rax:
     .quad 0
+    .global aex_rcx
+aex_rcx:
+    .quad 0
+    .global aex_rdx
+aex_rdx:
+    .quad 0
+    .global aex_rbx
+aex_rbx:
+    .quad 0
+
 
 # Stack of TCS #1
 	.balign 4096

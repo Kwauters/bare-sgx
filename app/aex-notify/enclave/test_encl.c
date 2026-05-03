@@ -56,7 +56,7 @@ static void set_secret(uint64_t *pt)
          *     with `2e8` almost always going >100, thus casuing the halt
          * if it's high enough, the enlcave will be interrupted more than the preset limit
          */
-        while (i < 2e8)
+        while (i < 2e7)
         {
             i++;
         }
@@ -83,7 +83,7 @@ void encl_body(void *rdi, void *rsi, void *rdx)
     set_secret(rdi);
 }
 
-extern uint64_t aex_rip, aex_rax;
+extern uint64_t aex_rip, aex_rax, aex_rcx, aex_rdx, aex_rbx;
 extern uint64_t get_atomic_start();
 extern uint64_t get_atomic_end();
 
@@ -125,6 +125,9 @@ void encl_exception_handler(void *rdi, void *rsi, void *rdx, void *rcx)
     {
 	aex_rip = frame->sgx_gpr.rip;
 	aex_rax = frame->sgx_gpr.rax;
+    aex_rcx = frame->sgx_gpr.rcx;
+    aex_rdx = frame->sgx_gpr.rdx;
+    aex_rbx = frame->sgx_gpr.rbx;
     }
     /*TODO: What do we do when the rip, does fall inside this intervall?*/
 }
