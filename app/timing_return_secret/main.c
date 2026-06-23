@@ -1,0 +1,82 @@
+#include <stdio.h>
+#include "baresgx/urts.h"
+
+#define ENCLAVE_SGXS "enclave/encl.sgxs"
+#define ENCLAVE_SIG "enclave/encl.sig"
+#define ENCLAVE_DEBUG 0
+
+#define REPEAT 1000000
+
+#define RDTSC_START()                    \
+    __asm__ volatile("CPUID\n\t"         \
+                     "RDTSC\n\t"         \
+                     "mov %%edx, %0\n\t" \
+                     "mov %%eax, %1\n\t" \
+                     : "=r"(start_hi), "=r"(start_lo)::"%rax", "%rbx", "%rcx", "%rdx");
+
+#define RDTSC_STOP()                     \
+    __asm__ volatile("RDTSCP\n\t"        \
+                     "mov %%edx, %0\n\t" \
+                     "mov %%eax, %1\n\t" \
+                     "CPUID\n\t"         \
+                     : "=r"(end_hi), "=r"(end_lo)::"%rax", "%rbx", "%rcx", "%rdx");
+
+int compare_uint64(const void *a, const void *b)
+{
+    uint64_t va = *(const uint64_t *)a;
+    uint64_t vb = *(const uint64_t *)b;
+    return (va > vb) - (va < vb);
+}
+
+uint64_t elapsed(uint32_t start_hi, uint32_t start_lo,
+                 uint32_t end_hi, uint32_t end_lo)
+{
+    uint64_t start = (((uint64_t)start_hi) << 32) | start_lo;
+    uint64_t end = (((uint64_t)end_hi) << 32) | end_lo;
+    return end - start;
+}
+
+int main(void)
+{
+    uint64_t rv;
+    void *tcs = baresgx_load_sgxs_enclave(ENCLAVE_SGXS, ENCLAVE_SIG, ENCLAVE_DEBUG, /*aexnotify=*/0);
+    baresgx_info("loaded enclave TCS at %p", tcs);
+
+    baresgx_info("reading enclave memory..");
+    printf("\tL mem at %p is %lx\n", (void *)tcs, *((uint64_t *)tcs));
+
+    baresgx_info("calling enclave TCS..");
+    rv = baresgx_enter_enclave(tcs, /*arg=*/0);
+    printf("\tL enclave returned %lx\n", rv);
+
+    /*Timing experiment*/
+    uint32_t start_hi = 0, start_lo = 0;
+    uint32_t end_hi = 0, end_lo = 0;
+    uint64_t timings[REPEAT];
+
+    for (int i = 0; i < REPEAT; i++)
+    {
+        RDTSC_START();
+        // how fast is nothing at all?
+        RDTSC_STOP();
+        timings[i] = elapsed(start_hi, start_lo, end_hi, end_lo);
+    }
+    qsort(timings, REPEAT, sizeof(uint64_t), compare_uint64);
+    uint64_t median_nothing = (REPEAT % 2 == 0) ? (timings[REPEAT / 2 - 1] + timings[REPEAT / 2]) / 2 : timings[REPEAT / 2];
+    printf("median (nothing): %lu\n", median_nothing);
+
+    for (int i = 0; i < REPEAT; i++)
+    {
+        RDTSC_START();
+        rv = baresgx_enter_enclave(tcs, /*arg=*/0);
+        RDTSC_STOP();
+        timings[i] = elapsed(start_hi, start_lo, end_hi, end_lo); // Store it
+    }
+
+    // Sort and extract again
+    qsort(timings, REPEAT, sizeof(uint64_t), compare_uint64);
+
+    uint64_t median_enclave = (REPEAT % 2 == 0) ? (timings[REPEAT / 2 - 1] + timings[REPEAT / 2]) / 2 : timings[REPEAT / 2];
+    printf("median (enclave): %lu\n", median_enclave);
+    return 0;
+}
