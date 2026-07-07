@@ -12,7 +12,7 @@ static void set_secret(uint64_t *pt)
 }
 
 /*
-simplified example derrived from https://github.com/intel/intel-sgx-ssl/blob/main/Linux/sgx/libsgx_tsgxssl/texceptions.c
+simplified example derived from https://github.com/intel/intel-sgx-ssl/blob/main/Linux/sgx/libsgx_tsgxssl/texceptions.c
 leaving out the part where the artificial cpuid table is actually set up.
 the first value is set to 0x100, just to show it does work as intended.
 */
@@ -66,7 +66,9 @@ void encl_exception_handler(void *rdi, void *rsi, void *rdx, void *rcx)
     // ssa frames start, the page after the tcs. so ssa[0] is located at *tcs+4096
     struct ssa_frame *frame = (struct ssa_frame *)((uint64_t)tcs + 4096);
 
-    if (frame->sgx_gpr.exitinfo.valid == 1 && frame->sgx_gpr.exitinfo.vector == SGX_EXCEPTION_VECTOR_UD && frame->sgx_gpr.exitinfo.exit_type == 3)
+    if (frame->sgx_gpr.exitinfo.valid == 1 &&
+        frame->sgx_gpr.exitinfo.vector == SGX_EXCEPTION_VECTOR_UD &&
+        frame->sgx_gpr.exitinfo.exit_type == SGX_EXCEPTION_HARDWARE)
     {
         ud_handler(frame);
     }

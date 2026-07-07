@@ -31,7 +31,7 @@ void *sgx_get_tcs(void)
 
 void c_aep_handler(void)
 {
-    baresgx_info("--- Asynchronous Exit detected! Running C handler. ---");
+    // baresgx_info("--- Asynchronous Exit detected! Running C handler. ---");
     aep_counter++;
 
     //__asm__("mov $3, % rax\n\t" "enclu");

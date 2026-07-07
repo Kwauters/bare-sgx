@@ -27,10 +27,6 @@ static void illegal_instruction_handler(int sig, siginfo_t *info, void *context)
     baresgx_enter_enclave(tcs, 0);
     printf("SHOULDN'T GET HERE!!!\n");
     */
-    baresgx_info("setting mprotect pages.");
-    BARESGX_ASSERT(!mprotect(tcs - 0x6000, 4096, PROT_NONE)); // code page
-    BARESGX_ASSERT(!mprotect(tcs - 0x5000, 4096, PROT_NONE)); // some of the data pages
-    BARESGX_ASSERT(!mprotect(tcs - 0x3000, 4096, PROT_NONE));
     BARESGX_ASSERT(!mprotect(tcs + 0x1000, 4096, PROT_NONE)); // stack page 1
     BARESGX_ASSERT(!mprotect(tcs + 0x2000, 4096, PROT_NONE)); // stack page 2
 }
@@ -44,8 +40,8 @@ void *align_to_page_start(void *ptr)
 
 static void segfault_handler(int sig, siginfo_t *info, void *context)
 {
-    printf("\n--- Signal Caught ---\n");
-    printf("Signal Number: %d (SIGSEGV)\n", sig);
+    printf("===Signal Caught : ");
+    // printf("Signal Number: %d (SIGSEGV)\n", sig);
     printf("Faulting Address: %p\n", info->si_addr);
     if (info->si_code == SEGV_MAPERR)
     {
@@ -53,9 +49,14 @@ static void segfault_handler(int sig, siginfo_t *info, void *context)
     }
     else if (info->si_code == SEGV_ACCERR)
     {
-        printf("Reason: Invalid permissions for mapped object (SEGV_ACCERR).\n");
+        // printf("Reason: Invalid permissions for mapped object (SEGV_ACCERR).\n");
 
-        if (info->si_addr == (tcs - 0x6000))
+        if ((info->si_addr < (tcs - 0x8000)) || (info->si_addr > (tcs + 0x4000)))
+        {
+            printf("Exiting safely.\n");
+            exit(1);
+        }
+        else if (info->si_addr == (tcs - 0x6000))
         {
             BARESGX_ASSERT(!mprotect(align_to_page_start(info->si_addr), 4096, PROT_READ | PROT_EXEC));
         }
@@ -67,6 +68,8 @@ static void segfault_handler(int sig, siginfo_t *info, void *context)
     else
     {
         printf("Reason: si_code = %d\n", info->si_code);
+        printf("Exiting safely.\n");
+        exit(1);
     }
 }
 
@@ -138,6 +141,12 @@ int main(void)
     printf("\tL enclave returned %" PRIu64 "\n", rv);
     baresgx_info("aep_counter after second operation = %d\n", get_aep_counter());
 
+    baresgx_info("setting mprotect pages.");
+    BARESGX_ASSERT(!mprotect(tcs - 0x6000, 4096, PROT_NONE)); // code page
+    BARESGX_ASSERT(!mprotect(tcs - 0x5000, 4096, PROT_NONE)); // some of the data pages
+    BARESGX_ASSERT(!mprotect(tcs - 0x3000, 4096, PROT_NONE));
+    BARESGX_ASSERT(!mprotect(tcs + 0x1000, 4096, PROT_NONE)); // stack page 1
+    BARESGX_ASSERT(!mprotect(tcs + 0x2000, 4096, PROT_NONE)); // stack page 2
     /*
     fourth call
     */
@@ -153,3 +162,13 @@ int main(void)
     baresgx_info("all is well; exiting..");
     return 0;
 }
+
+/*
+sgx step
+access bit clear in page tables
+
+sqr mult aexample turorial, page alligend
+prefetching all code pages, hardcoded range
+
+see access bits
+*/

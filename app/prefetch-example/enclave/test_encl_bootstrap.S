@@ -115,6 +115,9 @@ encl_entry:
 
     .global atomic_start
 atomic_start:
+    movq	$9, %rax
+    enclu 						# EDECCSSA
+
 	lea	encl_stack(%rip), %rdx 	# stack base addres
 
 	movq aex_rip(%rip), %rbx	# interrputed instruction
@@ -128,14 +131,10 @@ atomic_start:
 	lea -0x40(%ecx), %ecx 		# ecx -= 64
 	mov (%rdx, %rcx), %rax		# stack page tickle
 	mov (%rbx, %rcx), %rax		# code page tickle
-	jrcxz   .edeccssa       	# if ecx == 0, exit loop
+	jrcxz   .restore_last_regs  # if ecx == 0, exit loop
     jmp     .prefetch_loop 		# loop back (loops 64 times)
 
-.edeccssa:
-	# EDECCSSA
-    movq	$9, %rax
-    enclu
-
+.restore_last_regs:
     # Restore RAX and jump to RIP
     movq   	aex_rax(%rip), %rax
     movq   	aex_rcx(%rip), %rcx
