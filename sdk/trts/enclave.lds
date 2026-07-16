@@ -16,13 +16,19 @@ SECTIONS
 	. += 0x1000;
 
 	.text : ALIGN(4096) {
+		__enclave_text_start = .;
 		*(.text*)
 		*(.rodata*)
 		FILL(0xcc);
+    . = ALIGN(4096);
+    __enclave_text_end = .;
 	} : text
 
 	.data : ALIGN(4096) {
+		__enclave_data_start = .;
 		*(.data*)
+		. = ALIGN(4096);
+    	__enclave_data_end = .;
 	} : data
 
 	/* unmapped guard page */
@@ -30,7 +36,10 @@ SECTIONS
 	. += 0x1000;
 
 	.stack : ALIGN(4096) {
+		__enclave_stack_start = .;
 		*(.stack*)
+		. = ALIGN(4096);
+		__enclave_stack_end = .;
 	} : stack
 
 	/DISCARD/ : {

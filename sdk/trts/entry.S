@@ -178,6 +178,57 @@ atomic_start:
 	# EDECCSSA : this will re-enable aexnotify and should be atomic
 	# : this will #UD on procesors that do not support aexnotify
     enclu
+	# Prefetch all .text pages with read touches
+	lea     __enclave_text_start(%rip), %rbx
+	lea     __enclave_text_end(%rip), %rdx
+.prefetch_text_pages:
+	cmp %rdx, %rbx
+	jae .prefetch_data_pages
+	mov $4096, %ecx
+.prefetch_text_lines:
+	lea -0x40(%ecx), %ecx
+	mov (%rbx, %rcx), %rax
+	jrcxz .next_text_page
+	jmp .prefetch_text_lines
+.next_text_page:
+	add $4096, %rbx
+	jmp .prefetch_text_pages
+	# Prefetch all .data pages with read+write touches
+.prefetch_data_pages:
+	lea __enclave_data_start(%rip), %rbx
+	lea __enclave_data_end(%rip), %rdx
+.prefetch_data_pages_loop:
+	cmp %rdx, %rbx
+	jae .prefetch_stack_pages
+	mov $4096, %ecx
+.prefetch_data_lines:
+	lea -0x40(%ecx), %ecx
+	mov (%rbx, %rcx), %rax
+	mov %rax, (%rbx, %rcx)
+	jrcxz .next_data_page
+	jmp .prefetch_data_lines
+.next_data_page:
+	add $4096, %rbx
+	jmp .prefetch_data_pages_loop
+	# Prefetch all .stack pages with read+write touches
+.prefetch_stack_pages:
+	lea __enclave_stack_start(%rip), %rbx
+	lea __enclave_stack_end(%rip), %rdx
+.prefetch_stack_pages_loop:
+	cmp %rdx, %rbx
+	jae .restore_last_regs
+	mov $4096, %ecx
+.prefetch_stack_lines:
+	lea -0x40(%ecx), %ecx
+	mov (%rbx, %rcx), %rax
+	mov %rax, (%rbx, %rcx)
+	jrcxz .next_stack_page
+	jmp .prefetch_stack_lines
+.next_stack_page:
+	add $4096, %rbx
+	jmp .prefetch_stack_pages_loop
+
+#if 0
 	lea	encl_stack_top(%rip), %rdx 	# stack top addres
 
 	movq aex_rip(%rip), %rbx	# interrputed instruction
@@ -193,6 +244,7 @@ atomic_start:
 	mov (%rbx, %rcx), %rax		# code page tickle
 	jrcxz   .restore_last_regs  # if ecx == 0, exit loop
     jmp     .prefetch_loop 		# loop back (loops 64 times)
+#endif
 
 .restore_last_regs:
     # Restore RAX and jump to RIP
