@@ -178,6 +178,7 @@ atomic_start:
 	# EDECCSSA : this will re-enable aexnotify and should be atomic
 	# : this will #UD on procesors that do not support aexnotify
     enclu
+#if BARE_TRTS_PREFETCH == 1
 	# Prefetch all .text pages with read touches
 	lea     __enclave_text_start(%rip), %rbx
 	lea     __enclave_text_end(%rip), %rdx
@@ -227,8 +228,8 @@ atomic_start:
 .next_stack_page:
 	add $4096, %rbx
 	jmp .prefetch_stack_pages_loop
-
-#if 0
+#endif
+#if BARE_TRTS_PREFETCH == 2
 	lea	encl_stack_top(%rip), %rdx 	# stack top addres
 
 	movq aex_rip(%rip), %rbx	# interrputed instruction

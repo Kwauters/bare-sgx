@@ -48,4 +48,8 @@
 #define BARE_TRTS_AEX_NOTIFY                    0
 #endif
 
+#ifndef BARE_TRTS_PREFETCH
+#define BARE_TRTS_PREFETCH                      0
+#endif
+
 #endif
