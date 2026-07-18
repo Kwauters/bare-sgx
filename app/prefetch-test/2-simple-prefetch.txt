@@ -1,0 +1,30 @@
+[main.c] loaded enclave at 0x7fc53eccd000
+[main.c] reading enclave memory..
+	L mem at 0x7fc53eccd000 is ffffffffffffffff
+[main.c] calling enclave TCS..
+	L enclave returned base=0x7fc53ecc0000; size=0x10000
+	L enclave returned 1300 + 37 = 1337
+
+--- Signal Caught ---
+Signal Number: 4 (SIGILL)
+Faulting Address: 0x56251e39706b
+SEGV_ACCERR: Faulting Address: 0x7fc53eccefff, page 0xe000
+SEGV_ACCERR: Faulting Address: 0x7fc53eccffff, page 0xf000
+SEGV_ACCERR: Faulting Address: 0x7fc53ecc6000, page 0x6000
+SEGV_ACCERR: Faulting Address: 0x7fc53eccb000, page 0xb000
+SEGV_ACCERR: Faulting Address: 0x7fc53ecc8000, page 0x8000
+SEGV_ACCERR: Faulting Address: 0x7fc53ecca000, page 0xa000
+	L enclave returned 1300 - 37 = 1263
+
+--- Signal Caught ---
+Signal Number: 4 (SIGILL)
+Faulting Address: 0x56251e39706b
+SEGV_ACCERR: Faulting Address: 0x7fc53eccefff, page 0xe000
+SEGV_ACCERR: Faulting Address: 0x7fc53eccffff, page 0xf000
+SEGV_ACCERR: Faulting Address: 0x7fc53ecc6000, page 0x6000
+SEGV_ACCERR: Faulting Address: 0x7fc53eccb000, page 0xb000
+SEGV_ACCERR: Faulting Address: 0x7fc53ecc8000, page 0x8000
+SEGV_ACCERR: Faulting Address: 0x7fc53ecca000, page 0xa000
+	L enclave returned CPUID result = 256
+
+--- Test completed successfully ---

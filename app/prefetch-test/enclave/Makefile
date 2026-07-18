@@ -7,13 +7,13 @@ SUBDIRS         = $(TRTS)
 PRIVATE_KEY     = private.pem
 PUBLIC_KEY      = public.pem
 
-SOURCES         = $(shell ls *.c)
+SOURCES         = $(shell ls *.c *.S)
 
 INCLUDE         = -I$(BARESGX)/include/
 CFLAGS         += -Wall -Werror -static-pie -nostdlib -ffreestanding -fPIE \
         		       -fno-stack-protector -mno-sse -mrdrnd -Os \
 					   -DBARE_TRTS_EXCEPTION_HANDLING=1 -DBARE_TRTS_AEX_NOTIFY=1\
-					   -DBARE_TRTS_PREFETCH=0
+					   -DBARE_TRTS_PREFETCH=1
 LDFLAGS        := -T $(TRTS)/enclave.lds -Wl,--build-id=none -z noexecstack \
                   -lbare-trts -L$(TRTS)
 

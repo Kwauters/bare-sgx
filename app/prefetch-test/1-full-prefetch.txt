@@ -1,0 +1,40 @@
+[main.c] loaded enclave at 0x7fa7e304d000
+[main.c] reading enclave memory..
+	L mem at 0x7fa7e304d000 is ffffffffffffffff
+[main.c] calling enclave TCS..
+	L enclave returned base=0x7fa7e3040000; size=0x10000
+	L enclave returned 1300 + 37 = 1337
+
+--- Signal Caught ---
+Signal Number: 4 (SIGILL)
+Faulting Address: 0x561bdf43206b
+SEGV_ACCERR: Faulting Address: 0x7fa7e304efff, page 0xe000
+SEGV_ACCERR: Faulting Address: 0x7fa7e304ffff, page 0xf000
+SEGV_ACCERR: Faulting Address: 0x7fa7e3046000, page 0x6000
+SEGV_ACCERR: Faulting Address: 0x7fa7e304b000, page 0xb000
+SEGV_ACCERR: Faulting Address: 0x7fa7e3048000, page 0x8000
+SEGV_ACCERR: Faulting Address: 0x7fa7e3041000, page 0x1000
+SEGV_ACCERR: Faulting Address: 0x7fa7e3042000, page 0x2000
+SEGV_ACCERR: Faulting Address: 0x7fa7e3043000, page 0x3000
+SEGV_ACCERR: Faulting Address: 0x7fa7e3044000, page 0x4000
+SEGV_ACCERR: Faulting Address: 0x7fa7e3045000, page 0x5000
+SEGV_ACCERR: Faulting Address: 0x7fa7e304a000, page 0xa000
+	L enclave returned 1300 - 37 = 1263
+
+--- Signal Caught ---
+Signal Number: 4 (SIGILL)
+Faulting Address: 0x561bdf43206b
+SEGV_ACCERR: Faulting Address: 0x7fa7e304efff, page 0xe000
+SEGV_ACCERR: Faulting Address: 0x7fa7e304ffff, page 0xf000
+SEGV_ACCERR: Faulting Address: 0x7fa7e3046000, page 0x6000
+SEGV_ACCERR: Faulting Address: 0x7fa7e304b000, page 0xb000
+SEGV_ACCERR: Faulting Address: 0x7fa7e3048000, page 0x8000
+SEGV_ACCERR: Faulting Address: 0x7fa7e3041000, page 0x1000
+SEGV_ACCERR: Faulting Address: 0x7fa7e3042000, page 0x2000
+SEGV_ACCERR: Faulting Address: 0x7fa7e3043000, page 0x3000
+SEGV_ACCERR: Faulting Address: 0x7fa7e3044000, page 0x4000
+SEGV_ACCERR: Faulting Address: 0x7fa7e3045000, page 0x5000
+SEGV_ACCERR: Faulting Address: 0x7fa7e304a000, page 0xa000
+	L enclave returned CPUID result = 256
+
+--- Test completed successfully ---

@@ -8,6 +8,10 @@
 #define CPUID_OPCODE 0xA20F
 #define UD2_OPCODE 0x0B0F
 
+/*asm.S*/
+uint64_t square(uint64_t a, uint64_t n);
+uint64_t multiply(uint64_t a, uint64_t b, uint64_t n);
+
 const uint32_t cpuinfo[8][4] = {{0x100, 0x0, 0x0, 0x0}};
 static void ud_handler(struct ssa_frame *frame)
 {
@@ -48,6 +52,9 @@ static void do_encl_op_add(void *u_op)
 	SAFE_COPY_STRUCT(&op, u_op);
 	ASSERT_OUTSIDE_ENCLAVE(op.rv_pt, sizeof(op.rv_pt));
 
+	int result = square(1, 2);
+	(void)result; // silence unused variable warning
+
     *op.rv_pt = op.val1 + op.val2;
 }
 
@@ -67,6 +74,9 @@ static void do_encl_op_info(void *u_op)
 	SAFE_COPY_STRUCT(&op, u_op);
 	ASSERT_OUTSIDE_ENCLAVE(op.base_pt, sizeof(op.base_pt));
 	ASSERT_OUTSIDE_ENCLAVE(op.size_pt, sizeof(op.size_pt));
+
+	int result = multiply(3, 4, 5);
+	(void)result; // silence unused variable warning
 
     *op.base_pt = get_enclave_base();
     *op.size_pt = get_enclave_size();
